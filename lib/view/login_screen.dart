@@ -125,6 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
     await _postLogin(usuario);
   }
 
+  // ESTA ES LA FUNCIÓN QUE FALTABA
   Future<void> _iniciarConGoogle() async {
     setState(() {
       _cargando = true;
@@ -136,99 +137,28 @@ class _LoginScreenState extends State<LoginScreen> {
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(
             children: [
               Container(
                 width: 32,
                 height: 32,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white,
-                ),
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
                 child: const Center(
-                  child: Text(
-                    'G',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF4285F4),
-                    ),
-                  ),
+                  child: Text('G', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF4285F4))),
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
-                child: Text(
-                  'Iniciar sesión con Google',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-              ),
+              const Expanded(child: Text('Iniciar sesión con Google', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
             ],
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Elige una cuenta para continuar en Mi Tiendita:',
-                style: TextStyle(fontSize: 13),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: Colors.pink.shade100,
-                      child: const Text(
-                        'G',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.pink,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Usuario Google',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            'usuario.google@gmail.com',
-                            style: TextStyle(
-                                fontSize: 12, color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          content: const Text('Elige una cuenta para continuar en Mi Tiendita.'),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar'),
-            ),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF4285F4),
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Continuar'),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF4285F4)),
+              child: const Text('Continuar', style: TextStyle(color: Colors.white)),
             ),
           ],
         ),
@@ -252,15 +182,14 @@ class _LoginScreenState extends State<LoginScreen> {
       final correoGoogle = resultado['correo']!;
       final nombreGoogle = resultado['nombre']!;
 
-      final usuarioExistente =
-          await _servicio.obtenerUsuarioPorCorreo(correoGoogle);
+      final usuarioExistente = await _servicio.obtenerUsuarioPorCorreo(correoGoogle);
 
       if (usuarioExistente != null) {
         await _postLogin(usuarioExistente);
       } else {
         final rolUsuario = await _servicio.obtenerRoles();
-        final rolUser =
-            rolUsuario.where((r) => r.rol == 'usuario').toList();
+        final rolUser = rolUsuario.where((r) => r.rol == 'usuario').toList();
+        
         if (rolUser.isEmpty) {
           setState(() {
             _mensajeError = 'Error: no hay rol de usuario';
@@ -277,17 +206,12 @@ class _LoginScreenState extends State<LoginScreen> {
         );
 
         await _servicio.registrarUsuario(nuevoUsuario);
-
-        final usuarioCreado =
-            await _servicio.obtenerUsuarioPorCorreo(correoGoogle);
+        final usuarioCreado = await _servicio.obtenerUsuarioPorCorreo(correoGoogle);
 
         if (usuarioCreado != null) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('✅ Cuenta creada con Google'),
-                backgroundColor: Colors.green,
-              ),
+              const SnackBar(content: Text('✅ Cuenta creada con Google'), backgroundColor: Colors.green),
             );
           }
           await _postLogin(usuarioCreado);
@@ -303,10 +227,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _postLogin(Usuario usuario) async {
     final nombreRol = await _servicio.obtenerNombreRol(usuario.roleId);
-
     if (!mounted) return;
 
-    // SOLO mostrar activación de huella si NO es admin
     if (_biometriaDisponible && !_biometriaActivada && nombreRol != 'admin') {
       final quiereActivar = await showDialog<bool>(
         context: context,
@@ -318,21 +240,13 @@ class _LoginScreenState extends State<LoginScreen> {
               Text('Ingreso con huella'),
             ],
           ),
-          content: const Text(
-            '¿Quieres activar el ingreso rápido con tu huella dactilar para la próxima vez?',
-          ),
+          content: const Text('¿Quieres activar el ingreso rápido con tu huella dactilar para la próxima vez?'),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Ahora no'),
-            ),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Ahora no')),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.pink,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Activar'),
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.pink),
+              child: const Text('Activar', style: TextStyle(color: Colors.white)),
             ),
           ],
         ),
@@ -343,7 +257,6 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     }
 
-    // Si es admin, asegurarse que la huella esté desactivada
     if (nombreRol == 'admin') {
       await _biometriaService.desactivar();
     }
@@ -351,21 +264,17 @@ class _LoginScreenState extends State<LoginScreen> {
     _redirigirSegunRol(nombreRol, usuario);
   }
 
-  void _redirigirSegunRol(String nombreRol, usuario) {
+  void _redirigirSegunRol(String nombreRol, Usuario usuario) {
     if (nombreRol == 'admin') {
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(
-          builder: (context) => const UsuarioListScreen(rolActual: 'admin'),
-        ),
+        MaterialPageRoute(builder: (context) => const UsuarioListScreen(rolActual: 'admin')),
         (route) => false,
       );
     } else {
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(
-          builder: (context) => UsuarioScreen(usuarioActual: usuario),
-        ),
+        MaterialPageRoute(builder: (context) => UsuarioScreen(usuarioActual: usuario)),
         (route) => false,
       );
     }
@@ -393,8 +302,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: ListView(
                   children: [
                     const SizedBox(height: 20),
-                    Icon(Icons.lock_person,
-                        size: 80, color: Colors.pink.shade300),
+                    Icon(Icons.lock_person, size: 80, color: Colors.pink.shade300),
                     const SizedBox(height: 20),
                     TextFormField(
                       controller: _correoController,
@@ -403,8 +311,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         prefixIcon: Icon(Icons.email_outlined),
                       ),
                       keyboardType: TextInputType.emailAddress,
-                      validator: (v) =>
-                          (v == null || v.isEmpty) ? 'Escribe tu correo' : null,
+                      validator: (v) => (v == null || v.isEmpty) ? 'Escribe tu correo' : null,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
@@ -413,60 +320,39 @@ class _LoginScreenState extends State<LoginScreen> {
                         labelText: 'Contraseña',
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
-                          icon: Icon(_verPass
-                              ? Icons.visibility
-                              : Icons.visibility_off),
-                          onPressed: () =>
-                              setState(() => _verPass = !_verPass),
+                          icon: Icon(_verPass ? Icons.visibility : Icons.visibility_off),
+                          onPressed: () => setState(() => _verPass = !_verPass),
                         ),
                       ),
                       obscureText: !_verPass,
-                      validator: (v) => (v == null || v.isEmpty)
-                          ? 'Escribe tu contraseña'
-                          : null,
+                      validator: (v) => (v == null || v.isEmpty) ? 'Escribe tu contraseña' : null,
                     ),
                     if (_mensajeError != null) ...[
                       const SizedBox(height: 12),
-                      Text(_mensajeError!,
-                          style: const TextStyle(color: Colors.red)),
+                      Text(_mensajeError!, style: const TextStyle(color: Colors.red)),
                     ],
                     const SizedBox(height: 12),
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
                         onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  const RecuperarPasswordScreen(),
-                            ),
-                          );
+                          Navigator.push(context, MaterialPageRoute(builder: (context) => const RecuperarPasswordScreen()));
                         },
                         child: const Text('¿Olvidaste tu contraseña?'),
                       ),
                     ),
                     const SizedBox(height: 8),
-
+                    
                     if (_biometriaDisponible && _biometriaActivada) ...[
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
                         onPressed: _cargando ? null : _iniciarConHuella,
-                        icon: const Icon(Icons.fingerprint,
-                            color: Colors.pink),
-                        label: const Text(
-                          'Ingresar con huella',
-                          style: TextStyle(
-                            color: Colors.pink,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        icon: const Icon(Icons.fingerprint, color: Colors.pink),
+                        label: const Text('Ingresar con huella', style: TextStyle(color: Colors.pink, fontWeight: FontWeight.bold)),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           side: const BorderSide(color: Colors.pink),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
                     ],
@@ -475,69 +361,44 @@ class _LoginScreenState extends State<LoginScreen> {
                     ElevatedButton.icon(
                       onPressed: _cargando ? null : _iniciarSesion,
                       icon: const Icon(Icons.login),
-                      label: Text(
-                          _cargando ? 'Entrando...' : 'Iniciar sesión'),
+                      label: Text(_cargando ? 'Entrando...' : 'Iniciar sesión'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.pink,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
 
                     const SizedBox(height: 12),
-
                     Row(
                       children: [
                         const Expanded(child: Divider()),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            'o',
-                            style: TextStyle(color: Colors.grey.shade600),
-                          ),
+                          child: Text('o', style: TextStyle(color: Colors.grey.shade600)),
                         ),
                         const Expanded(child: Divider()),
                       ],
                     ),
-
                     const SizedBox(height: 12),
 
                     OutlinedButton.icon(
                       onPressed: _cargando ? null : _iniciarConGoogle,
-                      icon: const Icon(
-                        Icons.g_mobiledata,
-                        size: 28,
-                        color: Color(0xFF4285F4),
-                      ),
-                      label: const Text(
-                        'Iniciar sesión con Google',
-                        style: TextStyle(
-                          color: Colors.black87,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      icon: const Icon(Icons.g_mobiledata, size: 28, color: Color(0xFF4285F4)),
+                      label: const Text('Iniciar sesión con Google', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
                       style: OutlinedButton.styleFrom(
                         backgroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         side: BorderSide(color: Colors.grey.shade300),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
 
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (context) =>
-                                  const UsuarioFormScreen()),
-                        );
+                        Navigator.push(context, MaterialPageRoute(builder: (context) => const UsuarioFormScreen()));
                       },
                       child: const Text('¿No tienes cuenta? Regístrate aquí'),
                     ),
