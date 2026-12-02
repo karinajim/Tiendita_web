@@ -42,8 +42,7 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
   }
 
   Future<void> _abrirPaypalWeb() async {
-    // Abre la pasarela de PayPal Sandbox en el navegador
-    final url = Uri.parse('https://www.sandbox.paypal.com/checkoutnow?token=${DateTime.now().millisecondsSinceEpoch}');
+    final url = Uri.parse('https://www.sandbox.paypal.com/checkoutnow?token=EC-2WX87134S1876543T');
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
     }
@@ -58,10 +57,13 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
           title: const Text('¡Pago exitoso!'),
-          content: const Text('Tu pago fue procesado. Presiona Continuar.'),
+          content: const Text('Tu pago fue procesado. Presiona Continuar para finalizar.'),
           actions: [
             ElevatedButton(
-              onPressed: () { Navigator.pop(ctx); Navigator.pop(context, true); },
+              onPressed: () { 
+                Navigator.pop(ctx); 
+                Navigator.pop(context, true); 
+              },
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF003087)),
               child: const Text('Continuar', style: TextStyle(color: Colors.white)),
             ),
@@ -75,27 +77,33 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFFFF0F5),
-      appBar: AppBar(title: const Text('Pagar con PayPal'), actions: [IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context, false))]),
+      appBar: AppBar(
+        title: const Text('Pagar con PayPal'), 
+        actions: [IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context, false))]
+      ),
       body: kIsWeb 
         ? Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.paypal, size: 80, color: Colors.blue),
-                const SizedBox(height: 20),
-                Text('Total a pagar: \$${widget.total.toStringAsFixed(2)} MXN', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 40),
-                ElevatedButton(
-                  onPressed: _abrirPaypalWeb,
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0070BA), padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15)),
-                  child: const Text('Ir a PayPal Sandbox', style: TextStyle(fontSize: 18, color: Colors.white)),
-                ),
-                const SizedBox(height: 20),
-                TextButton(
-                  onPressed: _mostrarExito,
-                  child: const Text('Ya realicé el pago (Simular retorno)', style: TextStyle(color: Colors.pink)),
-                )
-              ],
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.paypal, size: 80, color: Colors.blue),
+                  const SizedBox(height: 20),
+                  Text('Total a pagar: \$${widget.total.toStringAsFixed(2)} MXN', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 40),
+                  ElevatedButton(
+                    onPressed: _abrirPaypalWeb,
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0070BA), padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15)),
+                    child: const Text('Ir a PayPal Sandbox', style: TextStyle(fontSize: 18, color: Colors.white)),
+                  ),
+                  const SizedBox(height: 20),
+                  TextButton(
+                    onPressed: _mostrarExito,
+                    child: const Text('Ya realicé el pago (Finalizar compra)', style: TextStyle(color: Colors.pink, fontWeight: FontWeight.bold)),
+                  )
+                ],
+              ),
             ),
           )
         : Stack(children: [WebViewWidget(controller: _controller), if (_cargando) const Center(child: CircularProgressIndicator())]),
