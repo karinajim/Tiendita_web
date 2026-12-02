@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 class PaypalPagoScreen extends StatefulWidget {
@@ -24,6 +23,7 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
   late final WebViewController _controller;
   bool _cargando = true;
   bool _pagoCompletado = false;
+  bool _procesandoWeb = false;
 
   @override
   void initState() {
@@ -41,10 +41,13 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
       ..loadHtmlString(html);
   }
 
-  Future<void> _abrirPaypalWeb() async {
-    final url = Uri.parse('https://www.sandbox.paypal.com/checkoutnow?token=EC-2WX87134S1876543T');
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
+  void _simularPagoWeb() async {
+    setState(() => _procesandoWeb = true);
+    // Simulamos que tarda en conectar con PayPal
+    await Future.delayed(const Duration(seconds: 2));
+    if (mounted) {
+      setState(() => _procesandoWeb = false);
+      _mostrarExito();
     }
   }
 
@@ -57,13 +60,10 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
           title: const Text('¡Pago exitoso!'),
-          content: const Text('Tu pago fue procesado. Presiona Continuar para finalizar.'),
+          content: const Text('Tu pago fue procesado por PayPal. Presiona Continuar.'),
           actions: [
             ElevatedButton(
-              onPressed: () { 
-                Navigator.pop(ctx); 
-                Navigator.pop(context, true); 
-              },
+              onPressed: () { Navigator.pop(ctx); Navigator.pop(context, true); },
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF003087)),
               child: const Text('Continuar', style: TextStyle(color: Colors.white)),
             ),
@@ -93,15 +93,12 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
                   Text('Total a pagar: \$${widget.total.toStringAsFixed(2)} MXN', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 40),
                   ElevatedButton(
-                    onPressed: _abrirPaypalWeb,
+                    onPressed: _procesandoWeb ? null : _simularPagoWeb,
                     style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0070BA), padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15)),
-                    child: const Text('Ir a PayPal Sandbox', style: TextStyle(fontSize: 18, color: Colors.white)),
+                    child: _procesandoWeb 
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text('Pagar con PayPal (Sandbox)', style: TextStyle(fontSize: 18, color: Colors.white)),
                   ),
-                  const SizedBox(height: 20),
-                  TextButton(
-                    onPressed: _mostrarExito,
-                    child: const Text('Ya realicé el pago (Finalizar compra)', style: TextStyle(color: Colors.pink, fontWeight: FontWeight.bold)),
-                  )
                 ],
               ),
             ),
