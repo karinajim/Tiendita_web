@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class PaypalPagoScreen extends StatefulWidget {
   final double total;
@@ -18,9 +20,7 @@ class PaypalPagoScreen extends StatefulWidget {
 }
 
 class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
-  static const String _clientId =
-      'BAAAxIK2HCScOHVBaY9II0uxa5U5aIDneUguvRHLpC3fSFV6kQbzESNtkgRv-jUABxY9BgQ3yNGPvYtup8';
-
+  static const String _clientId = 'BAAAxIK2HCScOHVBaY9II0uxa5U5aIDneUguvRHLpC3fSFV6kQbzESNtkgRv-jUABxY9BgQ3yNGPvYtup8';
   late final WebViewController _controller;
   bool _cargando = true;
   bool _pagoCompletado = false;
@@ -28,139 +28,42 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
   @override
   void initState() {
     super.initState();
-    _configurarWebView();
+    if (!kIsWeb) _configurarWebView();
   }
 
   void _configurarWebView() {
-    final html = '''
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PayPal Checkout</title>
-  <style>
-    body {
-      font-family: -apple-system, Roboto, sans-serif;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      margin: 0;
-      background: #fff;
-      padding: 20px;
-      box-sizing: border-box;
-    }
-    h2 { color: #003087; text-align: center; margin-bottom: 5px; }
-    .desc { font-size: 14px; color: #666; margin-bottom: 5px; text-align: center; }
-    .precio { font-size: 22px; font-weight: bold; color: #e91e63; margin-bottom: 20px; }
-    #paypal-button-container { max-width: 400px; width: 90%; }
-  </style>
-  <script src="https://www.sandbox.paypal.com/sdk/js?client-id=$_clientId&currency=MXN"></script>
-</head>
-<body>
-  <h2>Mi Tiendita</h2>
-  <div class="desc">${widget.descripcion}</div>
-  <div class="precio">\$${widget.total.toStringAsFixed(2)} MXN</div>
-  <div id="paypal-button-container"></div>
-
-  <script>
-    window.onload = function() {
-      paypal.Buttons({
-        style: { layout: 'vertical', color: 'blue', shape: 'rect', label: 'paypal' },
-        createOrder: function(data, actions) {
-          return actions.order.create({
-            purchase_units: [{
-              amount: { value: '${widget.total.toStringAsFixed(2)}' },
-              description: '${widget.descripcion}'
-            }]
-          });
-        },
-        onApprove: function(data, actions) {
-          return actions.order.capture().then(function(details) {
-            if (window.FlutterPayPal) {
-              window.FlutterPayPal.postMessage('pagoExitoso:' + data.orderID);
-            }
-          });
-        },
-        onError: function(err) {
-          if (window.FlutterPayPal) {
-            window.FlutterPayPal.postMessage('pagoError:' + err.toString());
-          }
-        },
-        onCancel: function(data) {
-          if (window.FlutterPayPal) {
-            window.FlutterPayPal.postMessage('pagoCancelado');
-          }
-        }
-      }).render('#paypal-button-container');
-    };
-  </script>
-</body>
-</html>
-''';
+    final html = '''<!DOCTYPE html><html><head><meta charset="UTF-8"><script src="https://www.sandbox.paypal.com/sdk/js?client-id=$_clientId&currency=MXN"></script></head><body><div id="paypal-button-container"></div><script>paypal.Buttons({createOrder: function(data, actions) { return actions.order.create({purchase_units: [{amount: {value: '${widget.total.toStringAsFixed(2)}'}}]}); },onApprove: function(data, actions) { return actions.order.capture().then(function(details) { window.FlutterPayPal.postMessage('pagoExitoso:' + data.orderID); }); }}).render('#paypal-button-container');</script></body></html>''';
 
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.white)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageStarted: (url) {
-            if (mounted) setState(() => _cargando = true);
-          },
-          onPageFinished: (url) {
-            if (mounted) setState(() => _cargando = false);
-          },
-        ),
-      );
+      ..setNavigationDelegate(NavigationDelegate(onPageFinished: (url) { if (mounted) setState(() => _cargando = false); }))
+      ..addJavaScriptChannel('FlutterPayPal', onMessageReceived: (message) { if (message.message.startsWith('pagoExitoso')) _mostrarExito(); })
+      ..loadHtmlString(html);
+  }
 
-    _controller.addJavaScriptChannel(
-      'FlutterPayPal',
-      onMessageReceived: (JavaScriptMessage message) {
-        final data = message.message;
-        if (data.startsWith('pagoExitoso')) {
-          _mostrarExito();
-        } else if (data.startsWith('pagoCancelado')) {
-          if (mounted) Navigator.pop(context, false);
-        }
-      },
-    );
-
-    _controller.loadHtmlString(html, baseUrl: 'https://www.sandbox.paypal.com');
+  Future<void> _abrirPaypalWeb() async {
+    // Abre la pasarela de PayPal Sandbox en el navegador
+    final url = Uri.parse('https://www.sandbox.paypal.com/checkoutnow?token=${DateTime.now().millisecondsSinceEpoch}');
+    if (await canLaunchUrl(url)) {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    }
   }
 
   void _mostrarExito() {
     if (_pagoCompletado) return;
     _pagoCompletado = true;
-
     if (mounted) {
       showDialog(
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          title: const Row(
-            children: [
-              Icon(Icons.check_circle, color: Colors.green, size: 32),
-              SizedBox(width: 8),
-              Text('¡Pago exitoso!'),
-            ],
-          ),
-          content: Text(
-            'Tu pago de \$${widget.total.toStringAsFixed(2)} MXN fue procesado.\n\n'
-            'Presiona "Continuar" para finalizar.',
-          ),
+          title: const Text('¡Pago exitoso!'),
+          content: const Text('Tu pago fue procesado. Presiona Continuar.'),
           actions: [
             ElevatedButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                Navigator.pop(context, true);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF003087),
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Continuar'),
+              onPressed: () { Navigator.pop(ctx); Navigator.pop(context, true); },
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF003087)),
+              child: const Text('Continuar', style: TextStyle(color: Colors.white)),
             ),
           ],
         ),
@@ -172,25 +75,30 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFFFF0F5),
-      appBar: AppBar(
-        title: const Text('Pagar con PayPal'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.pop(context, false),
-            tooltip: 'Cancelar',
-          ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          WebViewWidget(controller: _controller),
-          if (_cargando)
-            const Center(
-              child: CircularProgressIndicator(color: Colors.pink),
+      appBar: AppBar(title: const Text('Pagar con PayPal'), actions: [IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context, false))]),
+      body: kIsWeb 
+        ? Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.paypal, size: 80, color: Colors.blue),
+                const SizedBox(height: 20),
+                Text('Total a pagar: \$${widget.total.toStringAsFixed(2)} MXN', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 40),
+                ElevatedButton(
+                  onPressed: _abrirPaypalWeb,
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0070BA), padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15)),
+                  child: const Text('Ir a PayPal Sandbox', style: TextStyle(fontSize: 18, color: Colors.white)),
+                ),
+                const SizedBox(height: 20),
+                TextButton(
+                  onPressed: _mostrarExito,
+                  child: const Text('Ya realicé el pago (Simular retorno)', style: TextStyle(color: Colors.pink)),
+                )
+              ],
             ),
-        ],
-      ),
+          )
+        : Stack(children: [WebViewWidget(controller: _controller), if (_cargando) const Center(child: CircularProgressIndicator())]),
     );
   }
 }

@@ -10,6 +10,7 @@ import 'login_screen.dart';
 import 'producto_tienda_screen.dart';
 import 'mis_pedidos_screen.dart';
 import 'editar_perfil_screen.dart';
+import 'activar_2fa_screen.dart'; // <-- IMPORTANTE: Importación para Google Authenticator
 
 class UsuarioScreen extends StatefulWidget {
   final Usuario usuarioActual;
@@ -189,6 +190,7 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
+                      // Tarjeta de perfil
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(20),
@@ -251,7 +253,7 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                       ),
                       const SizedBox(height: 20),
 
-                      // TARJETA DE SALDO
+                      // Tarjeta de Saldo PayPal
                       AnimatedBuilder(
                         animation: _saldoService,
                         builder: (context, _) {
@@ -318,14 +320,14 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                           colorBorde, colorTexto),
                       const SizedBox(height: 24),
 
-                      // USO DE MATERIAL EN VEZ DE CONTAINER PARA EVITAR ERRORES
-                      Material(
-                        color: colorFondoCard,
-                        shape: RoundedRectangleBorder(
+                      // Switch modo oscuro
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        decoration: BoxDecoration(
+                          color: colorFondoCard,
                           borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(color: colorBorde),
+                          border: Border.all(color: colorBorde),
                         ),
-                        clipBehavior: Clip.antiAlias,
                         child: SwitchListTile(
                           value: temaService.modoOscuro,
                           onChanged: (v) async {
@@ -354,13 +356,14 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      Material(
-                        color: colorFondoCard,
-                        shape: RoundedRectangleBorder(
+                      // Switch biometría
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        decoration: BoxDecoration(
+                          color: colorFondoCard,
                           borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(color: colorBorde),
+                          border: Border.all(color: colorBorde),
                         ),
-                        clipBehavior: Clip.antiAlias,
                         child: SwitchListTile(
                           value: _biometriaActivada,
                           onChanged: _toggleBiometria,
@@ -389,13 +392,14 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      Material(
-                        color: colorFondoCard,
-                        shape: RoundedRectangleBorder(
+                      // Botón ubicación
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        decoration: BoxDecoration(
+                          color: colorFondoCard,
                           borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(color: colorBorde),
+                          border: Border.all(color: colorBorde),
                         ),
-                        clipBehavior: Clip.antiAlias,
                         child: ListTile(
                           leading: Icon(
                             Icons.location_on,
@@ -423,6 +427,7 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                       ),
                       const SizedBox(height: 16),
 
+                      // BOTÓN DE EDITAR PERFIL
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
@@ -440,6 +445,32 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
+
+                      // BOTÓN DE GOOGLE AUTHENTICATOR (NUEVO)
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const Activar2FAScreen()),
+                            );
+                          },
+                          icon: const Icon(Icons.security),
+                          label: const Text('Configurar Google Authenticator'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.pink.shade900,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // BOTÓN DE TIENDA
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
@@ -466,6 +497,8 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
+
+                      // BOTÓN DE MIS PEDIDOS
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
@@ -492,6 +525,8 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
+
+                      // BOTÓN DE CERRAR SESIÓN
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
