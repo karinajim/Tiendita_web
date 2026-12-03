@@ -14,8 +14,6 @@ class DatabaseHelper {
   DatabaseHelper._internal();
 
   static Database? _database;
-
-  // Variable para guardar los productos en memoria cuando estamos en Web
   static List<ProductoXML>? _productosWebCache;
 
   Future<Database> get database async {
@@ -30,7 +28,6 @@ class DatabaseHelper {
     return await openDatabase(path, version: 8, onCreate: _onCreate, onUpgrade: _onUpgrade);
   }
 
-  // ... (Deja tus métodos _onCreate y _onUpgrade intactos como los tenías) ...
   Future<void> _onCreate(Database db, int version) async {
       await db.execute("CREATE TABLE rol_permiso (id INTEGER PRIMARY KEY, rol TEXT NOT NULL)");
       await db.execute("CREATE TABLE user_app(id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, nombre TEXT NOT NULL, desc TEXT, pass TEXT NOT NULL, correo TEXT NOT NULL, role_id INTEGER NOT NULL, token_recuperacion TEXT, token_expiracion TIMESTAMP, codigo_verificacion TEXT, codigo_expiracion TIMESTAMP, createdAT TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, latitud REAL, longitud REAL)");
@@ -50,7 +47,8 @@ class DatabaseHelper {
       if (oldVersion < 8) { await db.execute("CREATE TABLE IF NOT EXISTS transaccion (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, id_servicio INTEGER NOT NULL, id_producto INTEGER NOT NULL, servicio TEXT NOT NULL, producto TEXT NOT NULL, telefono TEXT NOT NULL, precio REAL NOT NULL, codigo TEXT, mensaje TEXT, num_autorizacion TEXT, fecha TEXT NOT NULL)"); }
   }
 
-  // ================= MOCKS PARA WEB =================
+  // ================= MOCKS DINÁMICOS PARA WEB =================
+  
   Future<List<Rol>> obtenerRoles() async {
     if (kIsWeb) return [Rol(id: 1, rol: 'admin'), Rol(id: 2, rol: 'usuario')];
     final db = await database;
@@ -77,15 +75,28 @@ class DatabaseHelper {
   }
 
   Future<List<Usuario>> obtenerUsuarios() async {
-    if (kIsWeb) return [Usuario(id: 1, nombre: 'Admin Web', correo: 'admin@web.com', pass: '123', roleId: 1)];
+    if (kIsWeb) {
+      return [
+        Usuario(id: 1, nombre: 'Admin Web', correo: 'admin@web.com', pass: '123', roleId: 1),
+        Usuario(id: 2, nombre: 'Usuario Web', correo: 'user@web.com', pass: '123', roleId: 2),
+      ];
+    }
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query('user_app');
     return List.generate(maps.length, (i) => Usuario.fromMap(maps[i]));
   }
 
+  // 🔥 AQUÍ ESTÁ LA MAGIA: Usa el correo que escribes para decidir el rol
   Future<Usuario?> obtenerUsuarioPorCredenciales(String correo, String pass) async {
     if (kIsWeb) {
-      return Usuario(id: 1, nombre: 'Usuario Web', correo: correo, pass: pass, roleId: 1);
+      final esAdmin = correo.toLowerCase().contains('admin');
+      return Usuario(
+        id: esAdmin ? 1 : 2, 
+        nombre: esAdmin ? 'Administrador' : 'Usuario Web', 
+        correo: correo, 
+        pass: pass, 
+        roleId: esAdmin ? 1 : 2, // Rol 1 = Admin, Rol 2 = Usuario
+      );
     }
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query('user_app', where: 'correo = ? AND pass = ?', whereArgs: [correo, pass]);
@@ -94,7 +105,10 @@ class DatabaseHelper {
   }
 
   Future<Usuario?> obtenerUsuarioPorCorreo(String correo) async {
-    if (kIsWeb) return Usuario(id: 1, nombre: 'Usuario Web', correo: correo, pass: '123', roleId: 1);
+    if (kIsWeb) {
+      final esAdmin = correo.toLowerCase().contains('admin');
+      return Usuario(id: esAdmin ? 1 : 2, nombre: esAdmin ? 'Administrador' : 'Usuario Web', correo: correo, pass: '123', roleId: esAdmin ? 1 : 2);
+    }
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query('user_app', where: 'correo = ?', whereArgs: [correo]);
     if (maps.isEmpty) return null;
@@ -109,7 +123,7 @@ class DatabaseHelper {
   }
 
   Future<int> contarUsuarios() async {
-    if (kIsWeb) return 1;
+    if (kIsWeb) return 2;
     final db = await database;
     final maps = await db.query('user_app');
     return maps.length;
@@ -247,49 +261,36 @@ class DatabaseHelper {
     return results.length;
   }
 
-  // 🔥 AQUÍ ESTÁ LA MAGIA PARA MOSTRAR LOS 903 PRODUCTOS EN LA WEB 🔥
   Future<List<ProductoXML>> obtenerProductosXML() async {
     if (kIsWeb) {
       if (_productosWebCache != null) return _productosWebCache!;
-      
       try {
-        // Lee el archivo XML de tus assets
         final xmlString = await rootBundle.loadString('assets/productos.xml');
         final document = XmlDocument.parse(xmlString);
         final root = document.rootElement;
         final productosElement = root.findElements('PRODUCTOS').firstOrNull;
-        
         if (productosElement == null) return [];
-
         final List<ProductoXML> listaWeb = [];
         for (final elemento in productosElement.findElements('producto')) {
           try {
-            final servicio = elemento.getAttribute('servicio') ?? '';
-            final producto = elemento.getAttribute('producto') ?? '';
-            final idServicio = int.tryParse(elemento.getAttribute('idServicio') ?? '0') ?? 0;
-            final idProducto = int.tryParse(elemento.getAttribute('idProducto') ?? '0') ?? 0;
-            final idCatTipoServicio = int.tryParse(elemento.getAttribute('idCatTipoServicio') ?? '0') ?? 0;
-            final tipoFront = int.tryParse(elemento.getAttribute('tipoFront') ?? '0') ?? 0;
-            final hasDigitoVerificador = elemento.getAttribute('hasDigitoVerificador') == 'true';
-            final precio = double.tryParse(elemento.getAttribute('precio') ?? '0') ?? 0.0;
-            final showAyuda = elemento.getAttribute('showAyuda') == 'true';
-            final tipoReferencia = elemento.getAttribute('tipoReferencia') ?? '';
-            final legend = elemento.findElements('legend').firstOrNull?.innerText.trim() ?? '';
-
             listaWeb.add(ProductoXML(
-              servicio: servicio, producto: producto, idServicio: idServicio, idProducto: idProducto,
-              idCatTipoServicio: idCatTipoServicio, tipoFront: tipoFront, hasDigitoVerificador: hasDigitoVerificador,
-              precio: precio, showAyuda: showAyuda, tipoReferencia: tipoReferencia, legend: legend,
+              servicio: elemento.getAttribute('servicio') ?? '',
+              producto: elemento.getAttribute('producto') ?? '',
+              idServicio: int.tryParse(elemento.getAttribute('idServicio') ?? '0') ?? 0,
+              idProducto: int.tryParse(elemento.getAttribute('idProducto') ?? '0') ?? 0,
+              idCatTipoServicio: int.tryParse(elemento.getAttribute('idCatTipoServicio') ?? '0') ?? 0,
+              tipoFront: int.tryParse(elemento.getAttribute('tipoFront') ?? '0') ?? 0,
+              hasDigitoVerificador: elemento.getAttribute('hasDigitoVerificador') == 'true',
+              precio: double.tryParse(elemento.getAttribute('precio') ?? '0') ?? 0.0,
+              showAyuda: elemento.getAttribute('showAyuda') == 'true',
+              tipoReferencia: elemento.getAttribute('tipoReferencia') ?? '',
+              legend: elemento.findElements('legend').firstOrNull?.innerText.trim() ?? '',
             ));
-          } catch (e) {
-            // Ignorar producto con error
-          }
+          } catch (e) { /* Ignorar error */ }
         }
         _productosWebCache = listaWeb;
         return listaWeb;
-      } catch (e) {
-        return []; // Si falla, devuelve vacío
-      }
+      } catch (e) { return []; }
     }
     final db = await database;
     final maps = await db.query('producto_xml', orderBy: 'id_producto ASC');
@@ -307,10 +308,7 @@ class DatabaseHelper {
   }
 
   Future<int> contarProductosXML() async {
-    if (kIsWeb) {
-      final lista = await obtenerProductosXML();
-      return lista.length;
-    }
+    if (kIsWeb) return (await obtenerProductosXML()).length;
     final db = await database;
     final result = await db.rawQuery('SELECT COUNT(*) FROM producto_xml');
     return Sqflite.firstIntValue(result) ?? 0;

@@ -79,6 +79,7 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    // AQUÍ YA NO SE FUERZA EL 2FA, SOLO PASA DIRECTO AL PERFIL
     await _postLogin(usuario);
   }
 
@@ -125,7 +126,6 @@ class _LoginScreenState extends State<LoginScreen> {
     await _postLogin(usuario);
   }
 
-  // ESTA ES LA FUNCIÓN QUE FALTABA
   Future<void> _iniciarConGoogle() async {
     setState(() {
       _cargando = true;
