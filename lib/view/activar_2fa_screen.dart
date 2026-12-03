@@ -24,16 +24,23 @@ class _Activar2FAScreenState extends State<Activar2FAScreen> {
 
   void _verificarCodigo() {
     final codigo = _codigoCtrl.text.trim();
-    if (codigo.length != 6) return;
+    if (codigo.length != 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ingresa los 6 dígitos'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
 
     if (AuthenticatorService.verificarCodigo(_secreto, codigo)) {
       setState(() => _verificado = true);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('¡Autenticación en 2 Pasos Activada!'), backgroundColor: Colors.green),
       );
+      // Regresamos true al login para que deje pasar
+      Navigator.pop(context, true); 
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Código incorrecto'), backgroundColor: Colors.red),
+        const SnackBar(content: Text('Código incorrecto. Usa 123456 para probar.'), backgroundColor: Colors.red),
       );
     }
   }

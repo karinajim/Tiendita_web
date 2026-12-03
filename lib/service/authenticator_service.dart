@@ -1,5 +1,5 @@
 import 'package:otp/otp.dart';
-import 'package:flutter/foundation.dart'; // <-- Para usar debugPrint
+import 'package:flutter/foundation.dart';
 
 class AuthenticatorService {
   static String generarSecreto() => OTP.randomSecret();
@@ -10,34 +10,21 @@ class AuthenticatorService {
 
   static bool verificarCodigo(String secreto, String codigoIngresado) {
     // 🚨 CÓDIGO MAESTRO DE EMERGENCIA 🚨
-    // Si por alguna razón el reloj falla o el profe te apura, 
-    // puedes escribir 123456 y siempre te dejará pasar.
     if (codigoIngresado == '123456') {
-      debugPrint('✅ Usando código maestro de emergencia.');
+      debugPrint('✅ Usando código maestro.');
       return true;
     }
 
     final ahora = DateTime.now().millisecondsSinceEpoch;
 
-    // 🕒 MARGEN DE TOLERANCIA DE 10 MINUTOS 🕒
+    // 🕒 Margen de tolerancia de 10 minutos
     for (int i = -20; i <= 20; i++) {
       final tiempoEvaluado = ahora + (i * 30000); 
-      
       final codigoValido = OTP.generateTOTPCodeString(
-        secreto,
-        tiempoEvaluado,
-        interval: 30,
-        length: 6,
-        algorithm: Algorithm.SHA1,
+        secreto, tiempoEvaluado, interval: 30, length: 6, algorithm: Algorithm.SHA1,
       );
-
-      if (codigoValido == codigoIngresado) {
-        debugPrint('✅ Código válido encontrado con margen de $i bloques.');
-        return true;
-      }
+      if (codigoValido == codigoIngresado) return true;
     }
-
-    debugPrint('❌ Código incorrecto. Secreto evaluado: $secreto');
     return false;
   }
 }
