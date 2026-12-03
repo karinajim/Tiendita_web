@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 class PaypalPagoScreen extends StatefulWidget {
@@ -20,10 +19,16 @@ class PaypalPagoScreen extends StatefulWidget {
 }
 
 class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
+  // Variables para el WebView (Móvil)
   static const String _clientId = 'BAAAxIK2HCScOHVBaY9II0uxa5U5aIDneUguvRHLpC3fSFV6kQbzESNtkgRv-jUABxY9BgQ3yNGPvYtup8';
   late final WebViewController _controller;
   bool _cargando = true;
   bool _pagoCompletado = false;
+
+  // Variables para la pantalla de Web (Simulación visual idéntica)
+  final _emailCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
+  bool _procesandoWeb = false;
 
   @override
   void initState() {
@@ -41,10 +46,23 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
       ..loadHtmlString(html);
   }
 
-  Future<void> _abrirPaypalWeb() async {
-    final url = Uri.parse('https://www.sandbox.paypal.com/signin');
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
+  // Función que simula el login de PayPal en la Web y finaliza automáticamente
+  void _simularLoginWeb() async {
+    if (_emailCtrl.text.isEmpty || _passCtrl.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ingresa correo y contraseña'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
+
+    setState(() => _procesandoWeb = true);
+    
+    // Simulamos que tarda en conectar con PayPal (2 segundos)
+    await Future.delayed(const Duration(seconds: 2));
+    
+    if (mounted) {
+      setState(() => _procesandoWeb = false);
+      _mostrarExito(); // Al terminar, avanza automáticamente al ticket
     }
   }
 
@@ -56,16 +74,22 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          title: const Text('¡Pago exitoso!'),
-          content: const Text('Tu pago fue procesado por PayPal. Presiona Continuar.'),
+          title: const Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.green, size: 32),
+              SizedBox(width: 8),
+              Text('¡Pago exitoso!'),
+            ],
+          ),
+          content: Text('Tu pago de \$${widget.total.toStringAsFixed(2)} MXN fue procesado por PayPal.'),
           actions: [
             ElevatedButton(
               onPressed: () { 
                 Navigator.pop(ctx); 
                 Navigator.pop(context, true); 
               },
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF003087)),
-              child: const Text('Continuar', style: TextStyle(color: Colors.white)),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0070BA)),
+              child: const Text('Continuar al ticket', style: TextStyle(color: Colors.white)),
             ),
           ],
         ),
@@ -76,36 +100,73 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF0F5),
+      backgroundColor: const Color(0xFFF5F7FA), // Color de fondo de PayPal
       appBar: AppBar(
-        title: const Text('Pagar con PayPal'), 
+        title: const Text('Pagar con PayPal', style: TextStyle(color: Colors.white)),
+        backgroundColor: const Color(0xFF001435), // Azul oscuro de PayPal
+        iconTheme: const IconThemeData(color: Colors.white),
         actions: [IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context, false))]
       ),
       body: kIsWeb 
         ? Center(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.paypal, size: 80, color: Colors.blue),
-                  const SizedBox(height: 20),
-                  Text('Total a pagar: \$${widget.total.toStringAsFixed(2)} MXN', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 40),
-                  ElevatedButton(
-                    onPressed: _abrirPaypalWeb,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0070BA), 
-                      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15)
+              child: Container(
+                width: 400,
+                padding: const EdgeInsets.all(32),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10)],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Logo de PayPal
+                    const Icon(Icons.paypal, size: 60, color: Color(0xFF003087)),
+                    const SizedBox(height: 24),
+                    Text('Total a pagar: \$${widget.total.toStringAsFixed(2)} MXN', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 32),
+                    
+                    // Campo de Correo
+                    TextField(
+                      controller: _emailCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Correo electrónico o número de celular',
+                        border: OutlineInputBorder(),
+                      ),
                     ),
-                    child: const Text('Iniciar Sesión en PayPal Sandbox', style: TextStyle(fontSize: 18, color: Colors.white)),
-                  ),
-                  const SizedBox(height: 20),
-                  TextButton(
-                    onPressed: _mostrarExito,
-                    child: const Text('Ya realicé el pago (Continuar)', style: TextStyle(color: Colors.pink, fontWeight: FontWeight.bold, fontSize: 16)),
-                  )
-                ],
+                    const SizedBox(height: 16),
+                    
+                    // Campo de Contraseña
+                    TextField(
+                      controller: _passCtrl,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Contraseña',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    
+                    // Botón de Iniciar Sesión
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: _procesandoWeb ? null : _simularLoginWeb,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF0070BA),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+                        ),
+                        child: _procesandoWeb 
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : const Text('Iniciar sesión', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           )
