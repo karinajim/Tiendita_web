@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../model/producto_xml.dart';
-import '../service/send_tx_service.dart';
+import '../service/punto_red_pago_service.dart';
 import '../service/saldo_service.dart';
-import 'comprobante_pago_screen.dart';
+import 'punto_red_ticket_screen.dart';
 import 'paypal_pago_screen.dart';
 
 class PagarServicioScreen extends StatefulWidget {
@@ -25,7 +25,6 @@ class _PagarServicioScreenState extends State<PagarServicioScreen> {
   final _saldoService = SaldoService();
   bool _enviando = false;
   String? _errorRef;
-  ResultadoTx? _resultado;
 
   Future<void> _pagar() async {
     final p = widget.producto;
@@ -37,25 +36,23 @@ class _PagarServicioScreenState extends State<PagarServicioScreen> {
       return;
     }
 
-    if (_saldoService.saldo < monto) {
-      setState(() {
-        _errorRef = null;
-        _resultado = ResultadoTx(
-          exito: false,
-          saldoInsuficiente: true,
-          detalle: 'No tienes saldo suficiente en PayPal (\$${_saldoService.saldo.toStringAsFixed(2)}).',
-        );
-      });
-      return;
-    }
-
     setState(() {
       _errorRef = null;
       _enviando = true;
-      _resultado = null;
     });
 
     try {
+      final saldo = await _saldoService.obtenerSaldo();
+      if (!mounted) return; // <-- CORRECCIÓN: Verifica que la pantalla siga abierta
+
+      if (saldo < monto) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Saldo insuficiente en PayPal (\$${saldo.toStringAsFixed(2)})'), backgroundColor: Colors.red),
+        );
+        setState(() => _enviando = false);
+        return;
+      }
+
       final bool? pagoPaypalExitoso = await Navigator.push(
         context,
         MaterialPageRoute(
@@ -67,130 +64,53 @@ class _PagarServicioScreenState extends State<PagarServicioScreen> {
         ),
       );
 
-      if (!mounted) return;
+      if (!mounted) return; // <-- CORRECCIÓN
 
       if (pagoPaypalExitoso != true) {
         setState(() => _enviando = false);
         return;
       }
 
-      final r = await SendTxService.enviar(
+      final tx = await PuntoRedPagoService.sendTx(
         producto: p,
-        refTel: ref,
-        monto: monto,
+        identificador: ref,
+        usuarioCorreo: widget.correoUsuario,
       );
 
-      if (!mounted) return;
+      if (!mounted) return; // <-- CORRECCIÓN
 
-      if (r.exito) {
-        await _saldoService.descontarSaldo(monto);
-        if (!mounted) return;
+      await _saldoService.descontarSaldo(monto);
 
-        await showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder: (ctx) => AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: const Column(
-              children: [
-                Icon(Icons.check_circle, color: Colors.green, size: 70),
-                SizedBox(height: 16),
-                Text('¡Pago Exitoso!', style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
-              ],
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('Tu pago se ha procesado correctamente.', textAlign: TextAlign.center),
-                const SizedBox(height: 20),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.pink.shade50,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.pink.shade200),
-                  ),
-                  child: Column(
-                    children: [
-                      const Text('Número de Autorización', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                      const SizedBox(height: 4),
-                      Text(
-                        r.numAutorizacion ?? 'N/A',
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.pink.shade700),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ComprobantePagoScreen(
-                          servicio: p.servicio,
-                          producto: p.producto,
-                          referencia: ref,
-                          monto: monto,
-                          autorizacion: r.numAutorizacion ?? 'N/A',
-                          fecha: DateTime.now().toString().substring(0, 16),
-                        ),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.pink.shade600,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  child: const Text('Ver comprobante'),
-                ),
-              )
-            ],
+      if (!mounted) return; // <-- CORRECCIÓN
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => PuntoRedTicketScreen(
+            tx: tx,
+            servicio: p.servicio,
+            producto: p.producto,
+            telefono: ref,
+            legend: p.legend,
           ),
-        );
-      } else {
-        setState(() => _resultado = r);
-      }
+        ),
+      );
+
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _resultado = ResultadoTx(exito: false, detalle: 'Error: $e'));
-    } finally {
-      if (mounted) setState(() => _enviando = false);
+      if (!mounted) return; // <-- CORRECCIÓN
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
+      setState(() => _enviando = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final p = widget.producto;
-    final r = _resultado;
     
     final colorRosa = Colors.pink.shade600;
     final colorFondoRosa = Colors.pink.shade50;
-
-    Color colorCaja = Colors.red;
-    Color fondoCaja = Colors.red.shade50;
-    IconData iconoCaja = Icons.error_outline;
-    String tituloCaja = 'No se pudo pagar';
-
-    if (r != null) {
-      if (r.saldoInsuficiente) {
-        colorCaja = Colors.red.shade900;
-        fondoCaja = Colors.red.shade100;
-        iconoCaja = Icons.account_balance_wallet_outlined;
-        tituloCaja = 'Saldo Insuficiente';
-      } else if (r.pendiente) {
-        colorCaja = Colors.orange;
-        fondoCaja = Colors.orange.shade50;
-        iconoCaja = Icons.hourglass_top;
-        tituloCaja = 'Pago pendiente de confirmar';
-      }
-    }
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF0F5),
@@ -318,38 +238,14 @@ class _PagarServicioScreenState extends State<PagarServicioScreen> {
                     ),
             ),
           ),
-          const SizedBox(height: 16),
-          if (r != null)
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: fondoCaja,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: colorCaja),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(iconoCaja, color: colorCaja),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          tituloCaja,
-                          style: TextStyle(fontWeight: FontWeight.bold, color: colorCaja),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(r.detalle, style: const TextStyle(fontSize: 13)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
         ],
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _refCtrl.dispose();
+    super.dispose();
   }
 }

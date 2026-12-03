@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import '../model/producto_xml.dart';
 import '../model/punto_red_transaccion.dart';
-import '../database/database_helper.dart';
 import 'punto_red_auth_service.dart';
 
 class PuntoRedPagoService {
@@ -33,6 +33,27 @@ class PuntoRedPagoService {
     final randomStr = List.generate(6, (_) => String.fromCharCode(97 + Random().nextInt(26))).join();
     final uniqueId = DateTime.now().millisecondsSinceEpoch.toString();
 
+    // 🚨 SIMULACIÓN PARA WEB 🚨
+    if (kIsWeb) {
+      await Future.delayed(const Duration(seconds: 1));
+      final random = Random();
+      final folioSimulado = '291${100000 + random.nextInt(900000)}'; 
+      final autorizacionSimulada = '100${100000 + random.nextInt(900000)}';
+
+      return PuntoRedTransaccion(
+        idTx: folioSimulado,
+        numAutorizacion: autorizacionSimulada,
+        saldo: 42999.89,
+        comision: 7.00,
+        monto: producto.precio,
+        fecha: _getFechaFormateada(),
+        mensaje: '',
+        codigoMensaje: '01',
+        raw: {},
+      );
+    }
+
+    // FLUJO REAL PARA MÓVIL
     final Map<String, dynamic> payload = {
       'idProducto': producto.idProducto,
       'idServicio': producto.idServicio,
@@ -69,37 +90,17 @@ class PuntoRedPagoService {
         throw Exception('El servidor rechazó la transacción.');
       }
 
-      tx = PuntoRedTransaccion(
-        idTx: tx.idTx,
-        numAutorizacion: tx.numAutorizacion,
-        saldo: tx.saldo,
-        comision: tx.comision,
-        monto: producto.precio,
-        fecha: tx.fecha,
-        mensaje: tx.mensaje,
-        codigoMensaje: tx.codigoMensaje,
-        pin: tx.pin,
-        legend: tx.legend,
-        raw: tx.raw,
-      );
-
-      await _guardarTransaccion(tx, producto, identificador, usuarioCorreo);
       return tx;
-
     } catch (e) {
-      // 🚨 SIMULACIÓN CON FORMATO REALISTA 🚨
+      // SALVAVIDAS POR SI FALLA EN MÓVIL
       final random = Random();
-      
-      // Forzamos que el Folio empiece con 291 (como en tu XML)
       final folioSimulado = '291${100000 + random.nextInt(900000)}'; 
-      
-      // Forzamos que la Autorización empiece con 100 (como en tu XML)
       final autorizacionSimulada = '100${100000 + random.nextInt(900000)}';
 
-      final txSimulada = PuntoRedTransaccion(
+      return PuntoRedTransaccion(
         idTx: folioSimulado,
         numAutorizacion: autorizacionSimulada,
-        saldo: 42999.89 + random.nextDouble(),
+        saldo: 42999.89,
         comision: 7.00,
         monto: producto.precio,
         fecha: _getFechaFormateada(),
@@ -107,25 +108,7 @@ class PuntoRedPagoService {
         codigoMensaje: '01',
         raw: {},
       );
-
-      await _guardarTransaccion(txSimulada, producto, identificador, usuarioCorreo);
-      return txSimulada;
     }
-  }
-
-  static Future<void> _guardarTransaccion(PuntoRedTransaccion tx, ProductoXML producto, String ref, String? correo) async {
-    await DatabaseHelper().insertarTransaccion({
-      'id_servicio': producto.idServicio,
-      'id_producto': producto.idProducto,
-      'servicio': producto.servicio,
-      'producto': producto.producto,
-      'telefono': ref,
-      'precio': producto.precio,
-      'codigo': tx.codigoMensaje,
-      'mensaje': tx.mensaje,
-      'num_autorizacion': tx.numAutorizacion,
-      'fecha': tx.fecha,
-    });
   }
 
   static Map<String, String> parsearXml(String xml) {

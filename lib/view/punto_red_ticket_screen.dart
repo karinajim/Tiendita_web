@@ -6,6 +6,7 @@ class PuntoRedTicketScreen extends StatelessWidget {
   final String servicio;
   final String producto;
   final String telefono;
+  final String? legend; // <-- Recibe la leyenda
 
   const PuntoRedTicketScreen({
     super.key,
@@ -13,6 +14,7 @@ class PuntoRedTicketScreen extends StatelessWidget {
     required this.servicio,
     required this.producto,
     required this.telefono,
+    this.legend,
   });
 
   @override
@@ -23,23 +25,23 @@ class PuntoRedTicketScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFFFF0F5),
       appBar: AppBar(
-        title: const Text('¡Pago Completado!', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: rosaFuerte,
-        foregroundColor: Colors.white,
+        title: const Text('Comprobante de pago'),
+        backgroundColor: Colors.transparent,
         elevation: 0,
-        centerTitle: true,
+        foregroundColor: Colors.black87,
         automaticallyImplyLeading: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Container(
+            padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.pink.withValues(alpha: 0.1), // Corregido
+                  color: Colors.pink.withValues(alpha: 0.05),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -47,94 +49,81 @@ class PuntoRedTicketScreen extends StatelessWidget {
             ),
             child: Column(
               children: [
+                const Icon(Icons.check_circle, color: Color(0xFF66BB6A), size: 70),
+                const SizedBox(height: 12),
+                const Text('¡Pago exitoso!', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.black87)),
+                const SizedBox(height: 6),
+                Text('Folio: ${tx.idTx}', style: const TextStyle(fontSize: 14, color: Colors.black54)),
+                const SizedBox(height: 24),
+                const Divider(thickness: 2, color: Color(0xFFF0F0F0)),
+                const SizedBox(height: 16),
+                
+                _fila('Servicio', servicio),
+                _fila('Producto', producto),
+                _fila('Teléfono/Ref', telefono),
+                _fila('Fecha', tx.fecha),
+                _fila('Autorización', tx.numAutorizacion),
+                
+                const SizedBox(height: 16),
+                const Divider(thickness: 2, color: Color(0xFFF0F0F0)),
+                const SizedBox(height: 24),
+
                 Container(
-                  padding: const EdgeInsets.symmetric(vertical: 30),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: rosaClaro,
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Column(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.check_rounded, color: Colors.green, size: 50),
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Transacción Exitosa',
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.pink.shade200),
-                        ),
-                        child: Text(
-                          'Folio: ${tx.idTx}',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: rosaFuerte),
-                        ),
-                      ),
+                      const Text('Total pagado', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black87)),
+                      Text(tx.montoFormateado, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: rosaFuerte)),
                     ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      _filaDetalle('Servicio', servicio),
-                      _filaDetalle('Producto', producto),
-                      _filaDetalle('Referencia', telefono),
-                      _filaDetalle('Autorización', tx.numAutorizacion),
-                      _filaDetalle('Fecha', tx.fecha),
-                      
-                      const SizedBox(height: 20),
-                      
-                      Row(
-                        children: List.generate(150 ~/ 2, (index) => Expanded(
-                          child: Container(
-                            color: index % 2 == 0 ? Colors.transparent : Colors.grey.shade300,
-                            height: 1,
-                          ),
-                        )),
-                      ),
-                      
-                      const SizedBox(height: 20),
 
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Total Pagado', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black54)),
-                          Text(
-                            tx.montoFormateado,
-                            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: rosaFuerte),
-                          ),
-                        ],
-                      ),
-                      
-                      const SizedBox(height: 30),
-
-                      SizedBox(
-                        width: double.infinity,
-                        height: 55,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: rosaFuerte,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            elevation: 0,
-                          ),
-                          onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
-                          child: const Text('FINALIZAR', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1)),
+                // LEYENDA DEL PRODUCTO
+                if (legend != null && legend!.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.grey.shade300),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Leyenda del producto',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.black87),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 6),
+                        Text(
+                          legend!,
+                          style: TextStyle(fontSize: 12, color: Colors.grey.shade700, height: 1.4),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                const SizedBox(height: 30),
+                
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: rosaFuerte,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+                    child: const Text('VOLVER AL CATÁLOGO', style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],
@@ -145,22 +134,15 @@ class PuntoRedTicketScreen extends StatelessWidget {
     );
   }
 
-  Widget _filaDetalle(String label, String value) {
+  Widget _fila(String label, String valor) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          SizedBox(
-            width: 100,
-            child: Text(label, style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
-            ),
+          Text(label, style: const TextStyle(fontSize: 14, color: Colors.black54)),
+          Flexible(
+            child: Text(valor, textAlign: TextAlign.right, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black87)),
           ),
         ],
       ),
