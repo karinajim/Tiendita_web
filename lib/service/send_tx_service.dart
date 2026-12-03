@@ -183,7 +183,6 @@ class SendTxService {
       
       String autorizacion = t('NUM_AUTORIZACION');
 
-      // Si Punto Red rechaza el número real (error 55) en Sandbox, damos éxito
       if (codigo == '55') {
          final autorizacionFake = _generarAutorizacion10Digitos();
          

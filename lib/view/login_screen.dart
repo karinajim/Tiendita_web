@@ -79,7 +79,6 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    // AQUÍ YA NO SE FUERZA EL 2FA, SOLO PASA DIRECTO AL PERFIL
     await _postLogin(usuario);
   }
 

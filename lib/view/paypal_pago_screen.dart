@@ -41,7 +41,6 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
       ..loadHtmlString(html);
   }
 
-  // Abre la página REAL de inicio de sesión de PayPal Sandbox en una pestaña nueva
   Future<void> _abrirPaypalWeb() async {
     final url = Uri.parse('https://www.sandbox.paypal.com/signin');
     if (await canLaunchUrl(url)) {
@@ -58,7 +57,7 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
           title: const Text('¡Pago exitoso!'),
-          content: const Text('Tu pago fue procesado. Presiona Continuar para finalizar.'),
+          content: const Text('Tu pago fue procesado por PayPal. Presiona Continuar.'),
           actions: [
             ElevatedButton(
               onPressed: () { 
@@ -93,8 +92,6 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
                   const SizedBox(height: 20),
                   Text('Total a pagar: \$${widget.total.toStringAsFixed(2)} MXN', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 40),
-                  
-                  // BOTÓN PARA IR A LA PÁGINA REAL DE PAYPAL SANDBOX
                   ElevatedButton(
                     onPressed: _abrirPaypalWeb,
                     style: ElevatedButton.styleFrom(
@@ -103,10 +100,7 @@ class _PaypalPagoScreenState extends State<PaypalPagoScreen> {
                     ),
                     child: const Text('Iniciar Sesión en PayPal Sandbox', style: TextStyle(fontSize: 18, color: Colors.white)),
                   ),
-                  
                   const SizedBox(height: 20),
-                  
-                  // BOTÓN PARA CUANDO REGRESES DE PAYPAL
                   TextButton(
                     onPressed: _mostrarExito,
                     child: const Text('Ya realicé el pago (Continuar)', style: TextStyle(color: Colors.pink, fontWeight: FontWeight.bold, fontSize: 16)),

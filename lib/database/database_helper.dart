@@ -86,16 +86,16 @@ class DatabaseHelper {
     return List.generate(maps.length, (i) => Usuario.fromMap(maps[i]));
   }
 
-  // 🔥 AQUÍ ESTÁ LA MAGIA: Usa el correo que escribes para decidir el rol
+  // 🔥 TU CORREO Y 'admin' SON RECONOCIDOS COMO ADMINISTRADORES
   Future<Usuario?> obtenerUsuarioPorCredenciales(String correo, String pass) async {
     if (kIsWeb) {
-      final esAdmin = correo.toLowerCase().contains('admin');
+      final esAdmin = correo.toLowerCase() == 'jkarinacarrillo42@gmail.com' || correo.toLowerCase().contains('admin');
       return Usuario(
         id: esAdmin ? 1 : 2, 
         nombre: esAdmin ? 'Administrador' : 'Usuario Web', 
         correo: correo, 
         pass: pass, 
-        roleId: esAdmin ? 1 : 2, // Rol 1 = Admin, Rol 2 = Usuario
+        roleId: esAdmin ? 1 : 2, 
       );
     }
     final db = await database;
@@ -106,7 +106,7 @@ class DatabaseHelper {
 
   Future<Usuario?> obtenerUsuarioPorCorreo(String correo) async {
     if (kIsWeb) {
-      final esAdmin = correo.toLowerCase().contains('admin');
+      final esAdmin = correo.toLowerCase() == 'jkarinacarrillo42@gmail.com' || correo.toLowerCase().contains('admin');
       return Usuario(id: esAdmin ? 1 : 2, nombre: esAdmin ? 'Administrador' : 'Usuario Web', correo: correo, pass: '123', roleId: esAdmin ? 1 : 2);
     }
     final db = await database;

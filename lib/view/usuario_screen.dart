@@ -190,7 +190,6 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
-                      // Tarjeta de perfil
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(20),
@@ -253,7 +252,6 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                       ),
                       const SizedBox(height: 20),
 
-                      // Tarjeta de Saldo PayPal
                       AnimatedBuilder(
                         animation: _saldoService,
                         builder: (context, _) {
@@ -320,7 +318,6 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                           colorBorde, colorTexto),
                       const SizedBox(height: 24),
 
-                      // Switch modo oscuro
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
@@ -356,7 +353,6 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // Switch biometría
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
@@ -392,7 +388,6 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // Botón ubicación
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
@@ -427,7 +422,6 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // BOTÓN DE EDITAR PERFIL
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
@@ -446,7 +440,7 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // BOTÓN DE GOOGLE AUTHENTICATOR (NUEVO)
+                      // BOTÓN DE GOOGLE AUTHENTICATOR
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
@@ -470,7 +464,6 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // BOTÓN DE TIENDA
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
@@ -498,7 +491,6 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // BOTÓN DE MIS PEDIDOS
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
@@ -526,7 +518,6 @@ class _UsuarioScreenState extends State<UsuarioScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // BOTÓN DE CERRAR SESIÓN
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(

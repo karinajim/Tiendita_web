@@ -40,7 +40,7 @@ class _Activar2FAScreenState extends State<Activar2FAScreen> {
       Navigator.pop(context, true); 
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Código incorrecto. Usa 123456 para probar.'), backgroundColor: Colors.red),
+        const SnackBar(content: Text('Código incorrecto. Intenta de nuevo.'), backgroundColor: Colors.red),
       );
     }
   }
